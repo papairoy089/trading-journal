@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0d0d0d" id="theme-meta"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="TradeLog"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>Trading Journal</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:'Courier New',Courier,monospace;}
+    :root{
+      --bg:#0d0d0d;--bg2:#111111;--bg3:#0a0a0a;
+      --border:#2a2a2a;--border2:#1e1e1e;
+      --text:#ffffff;--text2:#cccccc;--text3:#888888;--text4:#555555;
+      --win-bg:#0d2e1a;--win:#3ecf6e;--win-b:#1a4a2e;
+      --loss-bg:#2e0d0d;--loss:#cf3e3e;--loss-b:#4a1a1a;
+      --blue:#7ab3e0;--blue-bg:#1a3a5c;--blue-b:#2a5a8c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .light{
+      --bg:#f2f2ee;--bg2:#ffffff;--bg3:#e8e8e4;
+      --border:#bbbbbb;--border2:#cccccc;
+      --text:#000000;--text2:#111111;--text3:#333333;--text4:#555555;
+      --win-bg:#bbf0d0;--win:#006622;--win-b:#44aa66;
+      --loss-bg:#f8d0d0;--loss:#880000;--loss-b:#cc4444;
+      --blue:#003388;--blue-bg:#ccddf8;--blue-b:#6699cc;
+    }
+    html,body{height:100%;overflow:hidden;background:var(--bg);}
+    .app{
+      background:var(--bg);color:var(--text);
+      height:100vh;height:100dvh;
+      max-width:480px;margin:0 auto;
+      display:flex;flex-direction:column;
+      position:relative;overflow:hidden;
+    }
+
+    /* TOPBAR */
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:calc(12px + var(--safe-top)) 16px 10px;
+      border-bottom:1px solid var(--border2);
+      background:var(--bg);flex-shrink:0;
+    }
+    .app-title{font-size:20px;font-weight:900;color:var(--text);letter-spacing:2px;text-transform:uppercase;}
+    .topbar-icons{display:flex;gap:8px;align-items:center;}
+    .icon-btn{
+      background:var(--bg2);border:1px solid var(--border);
+      border-radius:8px;padding:7px 10px;cursor:pointer;
+      color:var(--text);font-size:15px;
+      display:flex;align-items:center;justify-content:center;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .icon-btn svg{fill:var(--text);}
+    .icon-btn.av{background:var(--blue-bg);border-color:var(--blue-b);color:var(--blue);}
+    .icon-btn.av svg{fill:var(--blue);}
+
+    /* TABS */
+    .tab-bar{display:flex;border-bottom:1px solid var(--border2);background:var(--bg2);flex-shrink:0;}
+    .tab{flex:1;padding:10px 4px;text-align:center;font-size:10px;font-weight:800;color:var(--text3);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;letter-spacing:0.3px;text-transform:uppercase;-webkit-tap-highlight-color:transparent;}
+    .tab.active{color:var(--blue);border-bottom:2px solid var(--blue);}
+
+    /* CONTENT */
+    .content{flex:1;overflow-y:auto;padding:12px 14px;padding-bottom:calc(16px + var(--safe-bottom));-webkit-overflow-scrolling:touch;}
+    .section-label{font-size:11px;font-weight:800;color:var(--text3);margin-bottom:10px;letter-spacing:0.5px;text-transform:uppercase;}
+
+    /* FORM */
+    .form-sheet{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+    .form-sheet h3{font-size:11px;font-weight:800;color:var(--text3);margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase;}
+    .fl{margin-bottom:9px;}
+    .fl label{font-size:11px;font-weight:700;color:var(--text2);display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:0.3px;}
+    .fl input,.fl select,.fl textarea{
+      width:100%;padding:9px 10px;font-size:14px;font-weight:600;
+      background:var(--bg3);color:var(--text);
+      border:1px solid var(--border);border-radius:8px;
+      outline:none;font-family:'Courier New',monospace;
+      height:38px;-webkit-appearance:none;
+    }
+    .fl textarea{height:58px;resize:none;}
+    .fl input:focus,.fl select:focus{border-color:var(--blue);}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+    .pnl-live{background:var(--bg3);border:1px solid var(--win-b);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:none;}
+    .pnl-live-top{display:flex;align-items:center;gap:8px;}
+    .pnl-live-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;}
+    .pnl-live-val{font-size:20px;font-weight:900;}
+    .pnl-breakdown{font-size:10px;font-weight:600;color:var(--text4);margin-top:3px;}
+    .uz{border:1px dashed var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;background:var(--bg3);position:relative;min-height:54px;display:flex;align-items:center;justify-content:center;}
+    .uz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+    .uz-txt{font-size:11px;font-weight:600;color:var(--text4);pointer-events:none;}
+    .uz-prev{max-width:100%;max-height:62px;border-radius:6px;object-fit:cover;display:none;pointer-events:none;}
+    .form-actions{display:flex;gap:8px;margin-top:10px;}
+    .btn-cancel{flex:1;padding:10px;background:transparent;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;font-family:'Courier New',monospace;}
+    .btn-save{flex:2;padding:10px;background:var(--blue-bg);border:1px solid var(--blue-b);border-radius:8px;font-size:13px;font-weight:900;color:var(--blue);cursor:pointer;font-family:'Courier New',monospace;}
+    .divider{border:none;border-top:1px solid var(--border2);margin:10px 0;}
+
+    /* BADGES */
+    .wb{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:800;background:var(--win-bg);color:var(--win);border:1px solid var(--win-b);}
+    .lb{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:800;background:var(--loss-bg);color:var(--loss);border:1px solid var(--loss-b);}
+
+    /* CHART GRID */
+    .cg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .cgc{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;}
+    .cgc:active{opacity:0.8;}
+    .cgt{width:100%;height:85px;object-fit:cover;background:var(--bg3);display:block;}
+    .cgni{width:100%;height:85px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text4);}
+    .cgi{padding:9px 10px;}
+    .cgp{font-size:13px;font-weight:900;color:var(--text);}
+    .cgr{display:flex;align-items:center;gap:5px;margin-top:4px;flex-wrap:wrap;}
+    .cgpnl{font-size:12px;font-weight:800;}
+    .cgd{font-size:10px;font-weight:600;color:var(--text3);margin-top:3px;}
+
+    /* CHART ROW */
+    .crl{display:flex;flex-direction:column;gap:9px;}
+    .crc{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;}
+    .crc:active{opacity:0.8;}
+    .crt{width:85px;height:68px;object-fit:cover;background:var(--bg3);flex-shrink:0;}
+    .crni{width:85px;height:68px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--text4);flex-shrink:0;}
+    .cri{padding:9px 12px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;}
+    .crp{font-size:14px;font-weight:900;color:var(--text);}
+    .crm{display:flex;align-items:center;gap:6px;}
+    .crpnl{font-size:13px;font-weight:800;}
+    .crd{font-size:10px;font-weight:600;color:var(--text3);}
+
+    /* LIST */
+    .li{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:13px 14px;cursor:pointer;margin-bottom:9px;}
+    .li:active{opacity:0.8;}
+    .lt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+    .lp{font-size:15px;font-weight:900;color:var(--text);}
+    .lpnl{font-size:15px;font-weight:900;}
+    .lb2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+    .ld{font-size:11px;font-weight:700;color:var(--text3);}
+    .lpr{font-size:11px;font-weight:700;color:var(--text2);}
+
+    /* STATS */
+    .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+    .sc{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:13px 14px;}
+    .scl{font-size:10px;font-weight:800;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.3px;}
+    .scv{font-size:22px;font-weight:900;}
+    .scv.g{color:var(--win);}.scv.r{color:var(--loss);}.scv.w{color:var(--text);}
+    .rr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+    .cs{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;}
+    .rw{position:relative;width:68px;height:68px;margin-bottom:5px;}
+    .rw svg{width:68px;height:68px;}
+    .rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .rv{font-size:13px;font-weight:900;color:var(--text);}
+    .st{font-size:9px;font-weight:800;color:var(--text3);text-align:center;text-transform:uppercase;letter-spacing:0.3px;}
+
+    /* CALENDAR */
+    .ch{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+    .cm{font-size:15px;font-weight:900;color:var(--text);flex:1;}
+    .cn{background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:5px 12px;font-size:15px;font-weight:700;}
+    .cal{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg2);border:1px solid var(--border2);border-radius:10px;overflow:hidden;}
+    .cldn{padding:7px 2px;text-align:center;font-size:9px;font-weight:800;color:var(--text3);border-bottom:1px solid var(--border2);background:var(--bg2);text-transform:uppercase;}
+    .clc{min-height:52px;padding:3px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:var(--bg2);}
+    .clc:nth-child(7n){border-right:none;}
+    .cln{font-size:9px;font-weight:700;color:var(--text4);margin-bottom:2px;}
+    .clt{border-radius:3px;padding:2px 4px;margin-bottom:2px;cursor:pointer;}
+    .cltp{font-size:9px;font-weight:900;color:var(--text);}
+    .cltpnl{font-size:8px;font-weight:700;}
+
+    /* MODAL */
+    .mo{background:rgba(0,0,0,0.88);display:none;position:fixed;inset:0;z-index:100;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+    .mo.open{display:block;}
+    .mi{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;max-width:460px;margin:40px auto 20px;width:calc(100% - 28px);}
+    .mh{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border2);background:var(--bg2);}
+    .mp{font-size:16px;font-weight:900;color:var(--text);}
+    .mhb{display:flex;gap:6px;align-items:center;}
+    .meb{background:var(--blue-bg);border:1px solid var(--blue-b);border-radius:7px;padding:6px 13px;font-size:11px;font-weight:700;color:var(--blue);cursor:pointer;font-family:'Courier New',monospace;}
+    .mcl{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:2px 6px;}
+    .mci{width:100%;max-height:230px;object-fit:contain;background:#000;display:block;}
+    .mb{padding:14px 16px;background:var(--bg2);}
+    .mg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
+    .mf{background:var(--bg3);border-radius:8px;padding:9px 10px;}
+    .mfl{font-size:9px;font-weight:800;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:0.3px;}
+    .mfv{font-size:14px;font-weight:800;color:var(--text);}
+    .mfpnl{font-size:22px;font-weight:900;}
+    .mn{background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;font-weight:600;color:var(--text2);line-height:1.6;margin-bottom:10px;}
+    .mdel{display:flex;justify-content:flex-end;}
+    .db{padding:7px 14px;background:var(--loss-bg);border:1px solid var(--loss-b);border-radius:8px;font-size:12px;font-weight:700;color:var(--loss);cursor:pointer;font-family:'Courier New',monospace;}
+
+    /* EDIT FORM IN MODAL */
+    .ef{padding:14px 16px;background:var(--bg2);}
+    .ef h4{font-size:11px;font-weight:800;color:var(--text3);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.4px;}
+
+    .empty{text-align:center;padding:2.5rem;color:var(--text4);font-size:13px;font-weight:600;}
+
+    /* INSTALL BANNER */
+    .install-banner{background:var(--blue-bg);border:1px solid var(--blue-b);border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .install-text{font-size:12px;font-weight:700;color:var(--blue);}
+    .install-btn{padding:6px 14px;background:var(--blue);border:none;border-radius:6px;font-size:11px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;font-family:'Courier New',monospace;}
+    .install-close{background:none;border:none;color:var(--blue);font-size:16px;cursor:pointer;padding:0 4px;}
+
+    /* SCROLLBAR */
+    .content::-webkit-scrollbar{width:0;}
+    .mo::-webkit-scrollbar{width:0;}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="app-title">Trading Journal</span>
+    <div class="topbar-icons">
+      <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">
+        <span id="theme-icon">☀</span>
+      </button>
+      <button class="icon-btn" onclick="toggleForm()" style="font-size:22px;font-weight:900;">+</button>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab active" onclick="setView('chart')">Charts</button>
+    <button class="tab" onclick="setView('list')">List</button>
+    <button class="tab" onclick="setView('calendar')">Calendar</button>
+    <button class="tab" onclick="setView('stats')">Stats</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- INSTALL BANNER -->
+    <div class="install-banner" id="install-banner" style="display:none;">
+      <span class="install-text">📲 Phone pe install karo — App jaisi feel!</span>
+      <button class="install-btn" id="install-btn" onclick="installPWA()">Install</button>
+      <button class="install-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+    </div>
+
+    <!-- ADD FORM -->
+    <div id="form-area" style="display:none;">
+      <div class="form-sheet">
+        <h3 id="form-title">New Trade Entry</h3>
+        <div class="row2">
+          <div class="fl"><label>Date</label><input type="date" id="f-date"/></div>
+          <div class="fl"><label>Pair / Symbol</label><input type="text" id="f-sym" placeholder="NIFTY..."/></div>
+        </div>
+        <div class="row2">
+          <div class="fl"><label>Direction</label>
+            <select id="f-type" onchange="calcPnl()">
+              <option value="LONG">Buy (Long)</option>
+              <option value="SHORT">Sell (Short)</option>
+            </select>
+          </div>
+          <div class="fl"><label>Quantity</label><input type="number" id="f-qty" placeholder="1" value="1" oninput="calcPnl()"/></div>
+        </div>
+        <div class="row3">
+          <div class="fl"><label>Buy ₹</label><input type="number" id="f-buy" placeholder="0.00" oninput="calcPnl()"/></div>
+          <div class="fl"><label>Sell ₹</label><input type="number" id="f-sell" placeholder="0.00" oninput="calcPnl()"/></div>
+          <div class="fl"><label>Charges ₹</label><input type="number" id="f-charges" placeholder="0" value="0" oninput="calcPnl()"/></div>
+        </div>
+        <div class="pnl-live" id="pnl-live">
+          <div class="pnl-live-top">
+            <span class="pnl-live-label">Auto P&L:</span>
+            <span class="pnl-live-val" id="pnl-live-val">₹0</span>
+          </div>
+          <div class="pnl-breakdown" id="pnl-breakdown"></div>
+        </div>
+        <hr class="divider"/>
+        <div class="fl"><label>Notes / Strategy</label><textarea id="f-notes" placeholder="Pattern, reason, kya socha..."></textarea></div>
+        <div class="fl"><label>Chart Screenshot</label>
+          <div class="uz">
+            <input type="file" accept="image/*" id="f-chart" onchange="previewChart(event)"/>
+            <img class="uz-prev" id="uz-prev"/>
+            <div class="uz-txt" id="uz-txt">📷 Tap karke chart photo upload karo</div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-cancel" onclick="cancelForm()">Cancel</button>
+          <button class="btn-save" onclick="saveTrade()">Save Trade</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART VIEW -->
+    <div id="view-chart">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span class="section-label" style="margin-bottom:0;">Chart Overview</span>
+        <div style="display:flex;gap:6px;">
+          <button class="icon-btn av" id="btn-grid" onclick="setChartMode('grid')" title="Grid view">
+            <svg width="15" height="15" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-row" onclick="setChartMode('row')" title="Row view">
+            <svg width="15" height="15" viewBox="0 0 16 16"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="7" y="2" width="8" height="1.5" rx="0.5"/><rect x="7" y="4" width="5" height="1" rx="0.5"/><rect x="1" y="7" width="4" height="4" rx="1"/><rect x="7" y="8" width="8" height="1.5" rx="0.5"/><rect x="7" y="10" width="5" height="1" rx="0.5"/><rect x="1" y="12" width="4" height="3" rx="1"/><rect x="7" y="13" width="8" height="1.5" rx="0.5"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="chart-container"></div>
+      <div class="empty" id="cg-empty">Koi trade nahi.<br/>+ se pehla trade add karo.</div>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div id="view-list" style="display:none;">
+      <div class="section-label">List Overview</div>
+      <div id="list-items"></div>
+      <div class="empty" id="list-empty">Koi trade nahi.</div>
+    </div>
+
+    <!-- CALENDAR VIEW -->
+    <div id="view-calendar" style="display:none;">
+      <div class="ch">
+        <button class="cn" onclick="changeMonth(-1)">&#8249;</button>
+        <span class="cm" id="cal-month-label"></span>
+        <button class="cn" onclick="changeMonth(1)">&#8250;</button>
+      </div>
+      <div class="cal" id="cal-grid">
+        <div class="cldn">Su</div><div class="cldn">Mo</div>
+        <div class="cldn">Tu</div><div class="cldn">We</div>
+        <div class="cldn">Th</div><div class="cldn">Fr</div>
+        <div class="cldn">Sa</div>
+      </div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div id="view-stats" style="display:none;">
+      <div class="section-label">Summary</div>
+      <div class="sg">
+        <div class="sc"><div class="scl">Total Trades</div><div class="scv w" id="sv-total">0</div></div>
+        <div class="sc"><div class="scl">Net P&L</div><div class="scv" id="sv-pnl">₹0</div></div>
+        <div class="sc"><div class="scl">Total Profit</div><div class="scv g" id="sv-profit">₹0</div></div>
+        <div class="sc"><div class="scl">Total Loss</div><div class="scv r" id="sv-loss">₹0</div></div>
+      </div>
+      <div class="rr">
+        <div class="cs">
+          <div class="rw">
+            <svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="none" stroke="var(--border)" stroke-width="5"/><circle id="ring-win" cx="34" cy="34" r="28" fill="none" stroke="#3ecf6e" stroke-width="5" stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round" transform="rotate(-90 34 34)"/></svg>
+            <div class="rc"><div class="rv" id="rv-win">0%</div></div>
+          </div>
+          <div class="st">Win Rate</div>
+        </div>
+        <div class="cs">
+          <div class="rw">
+            <svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="none" stroke="var(--border)" stroke-width="5"/><circle id="ring-pnl" cx="34" cy="34" r="28" fill="none" stroke="#7ab3e0" stroke-width="5" stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round" transform="rotate(-90 34 34)"/></svg>
+            <div class="rc"><div class="rv" id="rv-pnl" style="font-size:10px;">₹0</div></div>
+          </div>
+          <div class="st">Net P&L</div>
+        </div>
+        <div class="cs">
+          <div class="rw">
+            <svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="none" stroke="var(--border)" stroke-width="5"/><circle id="ring-loss" cx="34" cy="34" r="28" fill="none" stroke="#cf3e3e" stroke-width="5" stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round" transform="rotate(-90 34 34)"/></svg>
+            <div class="rc"><div class="rv" id="rv-loss">0%</div></div>
+          </div>
+          <div class="st">Loss Rate</div>
+        </div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px;">
+        <div class="section-label" style="margin-bottom:8px;">P&L Per Trade</div>
+        <div id="profit-bars"></div>
+        <div class="empty" id="pb-empty">Koi trade nahi.</div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+
+  <!-- MODAL -->
+  <div class="mo" id="modal-overlay" onclick="closeMaybe(event)">
+    <div class="mi" id="modal-inner">
+
+      <!-- DETAIL VIEW -->
+      <div id="modal-detail">
+        <div class="mh">
+          <span class="mp" id="m-pair"></span>
+          <div class="mhb">
+            <button class="meb" onclick="openEditMode()">✏ Edit</button>
+            <button class="mcl" onclick="closeModal()">✕</button>
+          </div>
+        </div>
+        <img class="mci" id="m-chart" style="display:none;"/>
+        <div class="mb">
+          <div class="mg">
+            <div class="mf"><div class="mfl">Date</div><div class="mfv" id="m-date"></div></div>
+            <div class="mf"><div class="mfl">Buy ₹</div><div class="mfv" id="m-buy"></div></div>
+            <div class="mf"><div class="mfl">Sell ₹</div><div class="mfv" id="m-sell"></div></div>
+          </div>
+          <div class="mg">
+            <div class="mf"><div class="mfl">Qty</div><div class="mfv" id="m-qty"></div></div>
+            <div class="mf"><div class="mfl">Charges</div><div class="mfv" id="m-charges"></div></div>
+            <div class="mf"><div class="mfl">Net P&L</div><div class="mfpnl" id="m-pnl"></div></div>
+          </div>
+          <div class="mn" id="m-notes"></div>
+          <div class="mdel"><button class="db" id="m-del-btn">Delete Trade</button></div>
+        </div>
+      </div>
+
+      <!-- EDIT VIEW -->
+      <div id="modal-edit" style="display:none;">
+        <div class="mh">
+          <span class="mp">Edit Trade</span>
+          <button class="mcl" onclick="closeEditMode()">✕</button>
+        </div>
+        <div class="ef">
+          <div class="row2">
+            <div class="fl"><label>Date</label><input type="date" id="e-date"/></div>
+            <div class="fl"><label>Pair</label><input type="text" id="e-sym"/></div>
+          </div>
+          <div class="row2">
+            <div class="fl"><label>Direction</label>
+              <select id="e-type" onchange="calcEditPnl()">
+                <option value="LONG">Buy (Long)</option>
+                <option value="SHORT">Sell (Short)</option>
+              </select>
+            </div>
+            <div class="fl"><label>Quantity</label><input type="number" id="e-qty" oninput="calcEditPnl()"/></div>
+          </div>
+          <div class="row3">
+            <div class="fl"><label>Buy ₹</label><input type="number" id="e-buy" oninput="calcEditPnl()"/></div>
+            <div class="fl"><label>Sell ₹</label><input type="number" id="e-sell" oninput="calcEditPnl()"/></div>
+            <div class="fl"><label>Charges ₹</label><input type="number" id="e-charges" oninput="calcEditPnl()"/></div>
+          </div>
+          <div class="pnl-live" id="epnl-live" style="margin-bottom:8px;">
+            <div class="pnl-live-top">
+              <span class="pnl-live-label">Auto P&L:</span>
+              <span class="pnl-live-val" id="epnl-val">₹0</span>
+            </div>
+            <div class="pnl-breakdown" id="epnl-breakdown"></div>
+          </div>
+          <div class="fl"><label>Notes</label><textarea id="e-notes"></textarea></div>
+          <div class="fl"><label>New Chart Photo</label>
+            <div class="uz">
+              <input type="file" accept="image/*" id="e-chart" onchange="previewEditChart(event)"/>
+              <img class="uz-prev" id="e-chart-prev"/>
+              <div class="uz-txt" id="e-chart-txt">📷 New chart upload karo</div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-cancel" onclick="closeEditMode()">Cancel</button>
+            <button class="btn-save" onclick="saveEdit()">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<script>
+// ── State ──
+let trades = JSON.parse(localStorage.getItem('tj_trades') || '[]');
+let nextId = (trades.length ? Math.max(...trades.map(t=>t.id)) + 1 : 1);
+let chartData = null, editChartData = null;
+let currentView = 'chart', chartMode = 'grid';
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+let isDark = true, editingId = null;
+let deferredPrompt = null;
+
+// ── Persist ──
+function save() { localStorage.setItem('tj_trades', JSON.stringify(trades)); }
+
+// ── PWA Install ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+
+// ── Init ──
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+
+// ── Theme ──
+function toggleTheme() {
+  isDark = !isDark;
+  document.getElementById('app').classList.toggle('light', !isDark);
+  document.getElementById('theme-icon').textContent = isDark ? '☀' : '☾';
+  document.getElementById('theme-meta').setAttribute('content', isDark ? '#0d0d0d' : '#f2f2ee');
+}
+
+// ── P&L Calc ──
+function calcPnl() {
+  const buy = parseFloat(document.getElementById('f-buy').value) || 0;
+  const sell = parseFloat(document.getElementById('f-sell').value) || 0;
+  const qty = parseFloat(document.getElementById('f-qty').value) || 1;
+  const charges = parseFloat(document.getElementById('f-charges').value) || 0;
+  const type = document.getElementById('f-type').value;
+  if (!buy && !sell) { document.getElementById('pnl-live').style.display = 'none'; return; }
+  const gross = type === 'LONG' ? (sell - buy) * qty : (buy - sell) * qty;
+  const net = gross - charges;
+  const pv = document.getElementById('pnl-live-val');
+  pv.textContent = (net >= 0 ? '+' : '') + ' ₹' + Math.abs(net).toFixed(2);
+  pv.style.color = net >= 0 ? '#3ecf6e' : '#cf3e3e';
+  document.getElementById('pnl-breakdown').textContent = 'Gross ₹' + gross.toFixed(2) + ' — Charges ₹' + charges.toFixed(2);
+  const pl = document.getElementById('pnl-live');
+  pl.style.display = 'block';
+  pl.style.borderColor = net >= 0 ? 'var(--win-b)' : 'var(--loss-b)';
+}
+
+function calcEditPnl() {
+  const buy = parseFloat(document.getElementById('e-buy').value) || 0;
+  const sell = parseFloat(document.getElementById('e-sell').value) || 0;
+  const qty = parseFloat(document.getElementById('e-qty').value) || 1;
+  const charges = parseFloat(document.getElementById('e-charges').value) || 0;
+  const type = document.getElementById('e-type').value;
+  if (!buy && !sell) { document.getElementById('epnl-live').style.display = 'none'; return; }
+  const gross = type === 'LONG' ? (sell - buy) * qty : (buy - sell) * qty;
+  const net = gross - charges;
+  const pv = document.getElementById('epnl-val');
+  pv.textContent = (net >= 0 ? '+' : '') + ' ₹' + Math.abs(net).toFixed(2);
+  pv.style.color = net >= 0 ? '#3ecf6e' : '#cf3e3e';
+  document.getElementById('epnl-breakdown').textContent = 'Gross ₹' + gross.toFixed(2) + ' — Charges ₹' + charges.toFixed(2);
+  const pl = document.getElementById('epnl-live');
+  pl.style.display = 'block';
+  pl.style.borderColor = net >= 0 ? 'var(--win-b)' : 'var(--loss-b)';
+}
+
+// ── Form ──
+function toggleForm() {
+  const fa = document.getElementById('form-area');
+  fa.style.display = fa.style.display === 'none' ? 'block' : 'none';
+  if (fa.style.display === 'block') fa.scrollIntoView({ behavior: 'smooth' });
+}
+function cancelForm() { document.getElementById('form-area').style.display = 'none'; }
+
+function previewChart(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    chartData = ev.target.result;
+    const p = document.getElementById('uz-prev');
+    p.src = chartData; p.style.display = 'block';
+    document.getElementById('uz-txt').style.display = 'none';
+  };
+  r.readAsDataURL(file);
+}
+
+function previewEditChart(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    editChartData = ev.target.result;
+    const p = document.getElementById('e-chart-prev');
+    p.src = editChartData; p.style.display = 'block';
+    document.getElementById('e-chart-txt').style.display = 'none';
+  };
+  r.readAsDataURL(file);
+}
+
+function saveTrade() {
+  const date = document.getElementById('f-date').value;
+  const sym = document.getElementById('f-sym').value.trim().toUpperCase();
+  const type = document.getElementById('f-type').value;
+  const qty = parseFloat(document.getElementById('f-qty').value) || 1;
+  const buy = parseFloat(document.getElementById('f-buy').value);
+  const sell = parseFloat(document.getElementById('f-sell').value);
+  const charges = parseFloat(document.getElementById('f-charges').value) || 0;
+  const notes = document.getElementById('f-notes').value.trim();
+  if (!date || !sym || isNaN(buy) || isNaN(sell)) { alert('Date, Pair, Buy aur Sell price zaroori hain.'); return; }
+  const gross = type === 'LONG' ? (sell - buy) * qty : (buy - sell) * qty;
+  const net = gross - charges;
+  trades.unshift({ id: nextId++, date, sym, type, qty, buy, sell, charges, gross, net, win: net >= 0, notes, chart: chartData });
+  save();
+  resetAddForm();
+  document.getElementById('form-area').style.display = 'none';
+  renderAll();
+}
+
+function resetAddForm() {
+  ['f-sym', 'f-buy', 'f-sell', 'f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-qty').value = '1';
+  document.getElementById('f-charges').value = '0';
+  document.getElementById('f-chart').value = '';
+  document.getElementById('uz-prev').style.display = 'none';
+  document.getElementById('uz-txt').style.display = 'block';
+  document.getElementById('pnl-live').style.display = 'none';
+  chartData = null;
+}
+
+// ── Edit ──
+function openEditMode() {
+  const t = trades.find(x => x.id === editingId); if (!t) return;
+  document.getElementById('e-date').value = t.date;
+  document.getElementById('e-sym').value = t.sym;
+  document.getElementById('e-type').value = t.type;
+  document.getElementById('e-qty').value = t.qty;
+  document.getElementById('e-buy').value = t.buy;
+  document.getElementById('e-sell').value = t.sell;
+  document.getElementById('e-charges').value = t.charges;
+  document.getElementById('e-notes').value = t.notes || '';
+  document.getElementById('e-chart-prev').style.display = 'none';
+  document.getElementById('e-chart-txt').style.display = 'block';
+  editChartData = null;
+  calcEditPnl();
+  document.getElementById('modal-detail').style.display = 'none';
+  document.getElementById('modal-edit').style.display = 'block';
+}
+function closeEditMode() {
+  document.getElementById('modal-edit').style.display = 'none';
+  document.getElementById('modal-detail').style.display = 'block';
+}
+function saveEdit() {
+  const t = trades.find(x => x.id === editingId); if (!t) return;
+  const date = document.getElementById('e-date').value;
+  const sym = document.getElementById('e-sym').value.trim().toUpperCase();
+  const type = document.getElementById('e-type').value;
+  const qty = parseFloat(document.getElementById('e-qty').value) || 1;
+  const buy = parseFloat(document.getElementById('e-buy').value);
+  const sell = parseFloat(document.getElementById('e-sell').value);
+  const charges = parseFloat(document.getElementById('e-charges').value) || 0;
+  const notes = document.getElementById('e-notes').value.trim();
+  if (!date || !sym || isNaN(buy) || isNaN(sell)) { alert('Sab fields bharo.'); return; }
+  const gross = type === 'LONG' ? (sell - buy) * qty : (buy - sell) * qty;
+  const net = gross - charges;
+  Object.assign(t, { date, sym, type, qty, buy, sell, charges, gross, net, win: net >= 0, notes });
+  if (editChartData) t.chart = editChartData;
+  save(); renderAll(); closeEditMode(); openModal(editingId);
+}
+
+// ── View ──
+function setView(v) {
+  currentView = v;
+  ['chart', 'list', 'calendar', 'stats'].forEach(x => document.getElementById('view-' + x).style.display = (x === v) ? 'block' : 'none');
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['chart', 'list', 'calendar', 'stats'][i] === v));
+  renderAll();
+}
+function setChartMode(m) {
+  chartMode = m;
+  document.getElementById('btn-grid').classList.toggle('av', m === 'grid');
+  document.getElementById('btn-row').classList.toggle('av', m === 'row');
+  renderChartGrid();
+}
+function renderAll() {
+  if (currentView === 'chart') renderChartGrid();
+  else if (currentView === 'list') renderList();
+  else if (currentView === 'calendar') renderCalendar();
+  else if (currentView === 'stats') renderStats();
+}
+
+// ── Helpers ──
+function fmt(n) { return Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtS(n) { return (n >= 0 ? '+' : '-') + '₹' + fmt(n); }
+
+// ── Render Chart Grid ──
+function renderChartGrid() {
+  const c = document.getElementById('chart-container');
+  const e = document.getElementById('cg-empty');
+  if (!trades.length) { c.innerHTML = ''; e.style.display = 'block'; return; }
+  e.style.display = 'none';
+  if (chartMode === 'grid') {
+    c.innerHTML = `<div class="cg2">${trades.map(t => `
+      <div class="cgc" onclick="openModal(${t.id})">
+        ${t.chart ? `<img class="cgt" src="${t.chart}"/>` : `<div class="cgni">No Chart</div>`}
+        <div class="cgi">
+          <div class="cgp">${t.sym}</div>
+          <div class="cgr">
+            <span class="${t.win ? 'wb' : 'lb'}">${t.win ? 'WIN' : 'LOSS'}</span>
+            <span class="cgpnl" style="color:${t.win ? 'var(--win)' : 'var(--loss)'}">${fmtS(t.net)}</span>
+          </div>
+          <div class="cgd">${t.date}</div>
+        </div>
+      </div>`).join('')}</div>`;
+  } else {
+    c.innerHTML = `<div class="crl">${trades.map(t => `
+      <div class="crc" onclick="openModal(${t.id})">
+        ${t.chart ? `<img class="crt" src="${t.chart}"/>` : `<div class="crni">No Chart</div>`}
+        <div class="cri">
+          <div class="crp">${t.sym} <span style="font-size:10px;font-weight:600;color:var(--text3);">${t.type}</span></div>
+          <div class="crm">
+            <span class="${t.win ? 'wb' : 'lb'}">${t.win ? 'WIN' : 'LOSS'}</span>
+            <span class="crpnl" style="color:${t.win ? 'var(--win)' : 'var(--loss)'}">${fmtS(t.net)}</span>
+          </div>
+          <div class="crd">${t.date}</div>
+        </div>
+      </div>`).join('')}</div>`;
+  }
+}
+
+// ── Render List ──
+function renderList() {
+  const c = document.getElementById('list-items');
+  const e = document.getElementById('list-empty');
+  if (!trades.length) { c.innerHTML = ''; e.style.display = 'block'; return; }
+  e.style.display = 'none';
+  c.innerHTML = trades.map(t => `
+    <div class="li" onclick="openModal(${t.id})">
+      <div class="lt">
+        <span class="lp">${t.sym} <span class="${t.win ? 'wb' : 'lb'}">${t.win ? 'WIN' : 'LOSS'}</span></span>
+        <span class="lpnl" style="color:${t.win ? 'var(--win)' : 'var(--loss)'}">${fmtS(t.net)}</span>
+      </div>
+      <div class="lb2">
+        <span class="ld">${t.date}</span>
+        <span class="lpr">B:₹${fmt(t.buy)} S:₹${fmt(t.sell)} ×${t.qty}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── Calendar ──
+function changeMonth(d) {
+  calMonth += d;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+function renderCalendar() {
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  document.getElementById('cal-month-label').textContent = months[calMonth] + ' ' + calYear;
+  const g = document.getElementById('cal-grid');
+  g.querySelectorAll('.clc').forEach(c => c.remove());
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const days = new Date(calYear, calMonth + 1, 0).getDate();
+  for (let i = 0; i < first; i++) { const c = document.createElement('div'); c.className = 'clc'; g.appendChild(c); }
+  for (let d = 1; d <= days; d++) {
+    const c = document.createElement('div'); c.className = 'clc';
+    const ds = calYear + '-' + (String(calMonth + 1).padStart(2, '0')) + '-' + (String(d).padStart(2, '0'));
+    const dt = trades.filter(t => t.date === ds);
+    let html = `<div class="cln">${d}</div>`;
+    dt.forEach(t => {
+      html += `<div class="clt" style="background:${t.win ? 'var(--win-bg)' : 'var(--loss-bg)'}" onclick="openModal(${t.id})">
+        <div class="cltp">${t.sym}</div>
+        <div class="cltpnl" style="color:${t.win ? 'var(--win)' : 'var(--loss)'}">${fmtS(t.net)}</div>
+      </div>`;
+    });
+    c.innerHTML = html; g.appendChild(c);
+  }
+}
+
+// ── Stats ──
+function renderStats() {
+  const total = trades.length;
+  const wins = trades.filter(t => t.win).length;
+  const losses = total - wins;
+  const winRate = total ? Math.round(wins / total * 100) : 0;
+  const lossRate = total ? Math.round(losses / total * 100) : 0;
+  const totalProfit = trades.filter(t => t.win).reduce((s, t) => s + t.net, 0);
+  const totalLoss = trades.filter(t => !t.win).reduce((s, t) => s + t.net, 0);
+  const netPnl = totalProfit + totalLoss;
+  document.getElementById('sv-total').textContent = total;
+  const sp = document.getElementById('sv-pnl');
+  sp.textContent = fmtS(netPnl); sp.className = 'scv ' + (netPnl >= 0 ? 'g' : 'r');
+  document.getElementById('sv-profit').textContent = '+₹' + fmt(totalProfit);
+  document.getElementById('sv-loss').textContent = '-₹' + fmt(Math.abs(totalLoss));
+  const C = 175.9;
+  document.getElementById('rv-win').textContent = winRate + '%';
+  document.getElementById('ring-win').setAttribute('stroke-dashoffset', C - (C * winRate / 100));
+  document.getElementById('rv-loss').textContent = lossRate + '%';
+  document.getElementById('ring-loss').setAttribute('stroke-dashoffset', C - (C * lossRate / 100));
+  const rv = document.getElementById('rv-pnl');
+  rv.textContent = (netPnl >= 0 ? '+' : '-') + '₹' + Math.round(Math.abs(netPnl)).toLocaleString('en-IN');
+  rv.style.color = netPnl >= 0 ? '#3ecf6e' : '#cf3e3e';
+  document.getElementById('ring-pnl').setAttribute('stroke', netPnl >= 0 ? '#3ecf6e' : '#cf3e3e');
+  document.getElementById('ring-pnl').setAttribute('stroke-dashoffset', C - (C * Math.min(winRate, 100) / 100));
+  const pb = document.getElementById('profit-bars');
+  const pbe = document.getElementById('pb-empty');
+  if (!total) { pb.innerHTML = ''; pbe.style.display = 'block'; return; }
+  pbe.style.display = 'none';
+  const maxA = Math.max(...trades.map(t => Math.abs(t.net)), 1);
+  pb.innerHTML = trades.slice(0, 10).map(t => {
+    const w = Math.round(Math.abs(t.net) / maxA * 100);
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;">
+      <span style="font-size:10px;font-weight:800;color:var(--text3);width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.sym}</span>
+      <div style="flex:1;background:var(--bg3);border-radius:3px;height:10px;">
+        <div style="width:${w}%;height:100%;background:${t.win ? 'var(--win-b)' : 'var(--loss-b)'};border-radius:3px;"></div>
+      </div>
+      <span style="font-size:11px;font-weight:900;color:${t.win ? 'var(--win)' : 'var(--loss)'};width:80px;text-align:right;">${fmtS(t.net)}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Modal ──
+function openModal(id) {
+  editingId = id;
+  const t = trades.find(x => x.id === id); if (!t) return;
+  document.getElementById('modal-detail').style.display = 'block';
+  document.getElementById('modal-edit').style.display = 'none';
+  document.getElementById('m-pair').innerHTML = `${t.sym} <span class="${t.win ? 'wb' : 'lb'}">${t.win ? 'WIN' : 'LOSS'}</span>`;
+  const mc = document.getElementById('m-chart');
+  if (t.chart) { mc.src = t.chart; mc.style.display = 'block'; } else { mc.style.display = 'none'; }
+  document.getElementById('m-date').textContent = t.date;
+  document.getElementById('m-buy').textContent = '₹' + fmt(t.buy);
+  document.getElementById('m-sell').textContent = '₹' + fmt(t.sell);
+  document.getElementById('m-qty').textContent = t.qty + ' units';
+  document.getElementById('m-charges').textContent = '₹' + fmt(t.charges);
+  const mp = document.getElementById('m-pnl');
+  mp.textContent = fmtS(t.net); mp.style.color = t.win ? 'var(--win)' : 'var(--loss)';
+  document.getElementById('m-notes').textContent = t.notes || 'Koi notes nahi.';
+  document.getElementById('m-del-btn').onclick = () => deleteTrade(id);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); editingId = null; }
+function closeMaybe(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+function deleteTrade(id) { trades = trades.filter(t => t.id !== id); save(); closeModal(); renderAll(); }
+
+// ── Start ──
+renderAll();
+</script>
+</body>
+</html>
